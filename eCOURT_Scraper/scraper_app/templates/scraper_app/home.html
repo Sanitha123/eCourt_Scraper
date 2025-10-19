@@ -1,0 +1,231 @@
+{% extends 'scraper_app/base.html' %}
+
+{% block title %}Home - eCourts Scraper{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-section {
+        background: #f8f9fa;
+        padding: 40px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+    }
+
+    .search-section h2 {
+        color: #667eea;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #495057;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .search-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .tab-btn {
+        padding: 12px 25px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        color: #6c757d;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="search-section" id="search">
+    <h2>🔍 Search Court Cases</h2>
+
+    <div class="search-tabs">
+        <button class="tab-btn active" onclick="switchTab('cnr')">Search by CNR</button>
+        <button class="tab-btn" onclick="switchTab('details')">Search by Case Details</button>
+        <button class="tab-btn" onclick="switchTab('causelist')">Download Cause List</button>
+    </div>
+
+    <!-- CNR Search Form -->
+    <div id="cnr-tab" class="tab-content active">
+        <form method="POST" action="{% url 'search_case' %}" onsubmit="showLoading()">
+            {% csrf_token %}
+            <input type="hidden" name="search_type" value="cnr">
+
+            <div class="form-group">
+                <label for="cnr">CNR Number:</label>
+                <input type="text" id="cnr" name="cnr"
+                       placeholder="e.g., DLCT01-000123-2024"
+                       required>
+                <small style="color: #6c757d; display: block; margin-top: 5px;">
+                    Enter the 16-digit Case Number Reference (CNR)
+                </small>
+            </div>
+
+            <button type="submit" class="btn">🔎 Search Case</button>
+        </form>
+    </div>
+
+    <!-- Case Details Search Form -->
+    <div id="details-tab" class="tab-content">
+        <form method="POST" action="{% url 'search_case' %}" onsubmit="showLoading()">
+            {% csrf_token %}
+            <input type="hidden" name="search_type" value="details">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="state">State:</label>
+                    <select id="state" name="state" required>
+                        <option value="">Select State</option>
+                        <option value="delhi">Delhi</option>
+                        <option value="maharashtra">Maharashtra</option>
+                        <option value="karnataka">Karnataka</option>
+                        <option value="tamil_nadu">Tamil Nadu</option>
+                        <option value="west_bengal">West Bengal</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="district">District:</label>
+                    <select id="district" name="district" required>
+                        <option value="">Select District</option>
+                        <option value="central">Central</option>
+                        <option value="south">South</option>
+                        <option value="north">North</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="case_type">Case Type:</label>
+                    <select id="case_type" name="case_type" required>
+                        <option value="">Select Type</option>
+                        <option value="CS">Civil Suit (CS)</option>
+                        <option value="CRL">Criminal (CRL)</option>
+                        <option value="WP">Writ Petition (WP)</option>
+                        <option value="MA">Miscellaneous Application (MA)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="case_number">Case Number:</label>
+                    <input type="text" id="case_number" name="case_number"
+                           placeholder="e.g., 123" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="year">Year:</label>
+                    <input type="number" id="year" name="year"
+                           min="2000" max="2025"
+                           placeholder="e.g., 2024" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn">🔎 Search Case</button>
+        </form>
+    </div>
+
+    <!-- Cause List Form -->
+    <div id="causelist-tab" class="tab-content">
+        <form method="POST" action="{% url 'causelist' %}" onsubmit="showLoading()">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="cl_state">State:</label>
+                    <select id="cl_state" name="state" required>
+                        <option value="">Select State</option>
+                        <option value="delhi">Delhi</option>
+                        <option value="maharashtra">Maharashtra</option>
+                        <option value="karnataka">Karnataka</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="cl_date">Date:</label>
+                    <input type="date" id="cl_date" name="date" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn">📥 Download Cause List</button>
+        </form>
+    </div>
+
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 15px; color: #6c757d;">Fetching case information...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchTab(tabName) {
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Show selected tab
+        document.getElementById(tabName + '-tab').classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Set today's date as default for cause list
+    document.getElementById('cl_date').valueAsDate = new Date();
+</script>
+{% endblock %}
+
+{% load static %}
+
